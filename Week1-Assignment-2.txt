@@ -1,0 +1,14 @@
+Terraform Workflow
+First, we define our desired state in .tf files. We then initialize the workspace by running terraform init, which downloads all the required providers and plugins into the workspace.
+Next, we run terraform plan. Terraform Core compares the desired state (from the .tf files) against the actual state (from the state file) and lists out what resources will be added, changed, or destroyed — without actually making any changes.
+Once we are happy with the plan, we run terraform apply. Terraform checks the state file to see whether the infrastructure has already been deployed. If a resource does not exist yet, it creates it in the target cloud provider; if it already exists, it updates it to match the desired state. After applying, Terraform updates the state file with the latest resource and provider details.
+Repository Branching Strategy
+We develop and test our Terraform code in the Dev branch. Once testing is complete, we merge it into the Main branch.
+
+The Dev branch connects to the AWS Dev environment using Dev credentials.
+The Main branch is used to deploy both QA and Prod. From the Main branch, we connect to the QA environment using QA credentials, or to the Prod environment using Prod credentials.
+
+The same Terraform code is reused across Dev, QA, and Prod — only the credentials (and variables) change per environment. This keeps all environments consistent.
+Terraform Best Practice (Remote State)
+We store our state file remotely in an S3 bucket instead of locally. This lets the whole team access the same, up-to-date state and keeps it in sync.
+To prevent two engineers from modifying the state at the same time, we use state locking. When someone runs apply, Terraform places a lock (.tflock); others must wait until the lock is released. This avoids state corruption and conflicts during team collaboration.

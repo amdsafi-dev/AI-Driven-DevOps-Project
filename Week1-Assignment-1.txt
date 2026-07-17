@@ -1,0 +1,40 @@
+Fintech Application Architecture
+The Fintech application is built with four layers: the Frontend Layer, the BFF (Backend for Frontend) Layer, the Application Layer, and the Data Layer.
+1. Frontend Layer
+This layer has two microservices — one for the Merchant UI and one for Checkout. Both are built using JavaScript (with React).
+2. BFF (Backend for Frontend) Layer
+This layer sits between the Frontend Layer and the Application Layer, and its microservice is built using Node.js. Its job is to optimize APIs specifically for each frontend client, instead of exposing all backend services directly to the frontend.
+3. Application Layer
+This layer has four microservices, each built with a different technology:
+
+Ledger Service — built using Spring Boot
+Payment Service — built using Golang
+Fraud Service — built using Python
+Notification Service — built using Node.js
+
+4. Data Layer
+This layer contains both SQL and NoSQL databases. Each application microservice is connected to its own dedicated database, which isolates the services and avoids a single point of failure.
+
+Ledger Service connects to MySQL to store structured data (user details) and to Amazon S3 to store unstructured data like receipts.
+Payment Service connects to MySQL to store structured data (payment details) and to Valkey (an in-memory cache) to temporarily hold incomplete payment details.
+Fraud Service connects to Neo4j (a graph database), Valkey, and Amazon S3.
+Notification Service connects to MongoDB to store notifications and to OpenSearch to store centralized logs.
+
+Event-Driven Communication
+The microservices in the Application Layer are not directly connected to each other. Instead, they use an event-driven architecture with Kafka acting as the event broker (message bus).
+Here's how the flow works:
+
+When the Payment Service completes a payment, it publishes a payment-success event to Kafka.
+The other microservices subscribe to (poll) this event from Kafka and perform their own tasks independently:
+
+Ledger Service updates the transaction records.
+Fraud Service validates the transaction to check whether it is fraudulent, then approves or denies it.
+Notification Service sends the notification to the customer.
+
+
+
+Centralized Logging
+For audit and monitoring, logs from the services are collected by Fluent Bit and sent to Kafka. From there, the logs are split into two types:
+
+Hot logs (recent, frequently accessed) → stored in OpenSearch for fast searching.
+Cold logs (older, rarely accessed) → stored in Amazon S3 for cheap long-term storage.
